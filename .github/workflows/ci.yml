@@ -1,0 +1,18 @@
+name: CI
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */4 * * *"
+permissions: {}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sleep 20 && echo "build ok"
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      # Fails about one run in four, so the demo shows red runs too.
+      - run: sleep 30; if [ $((RANDOM % 4)) -eq 0 ]; then echo "flaky test failed"; exit 1; fi; echo "tests ok"
