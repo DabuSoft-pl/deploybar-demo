@@ -1,0 +1,24 @@
+name: Tick
+# Deploybar groups runs by commit, so each scheduled CI run needs a new commit to show up as a new run.
+# A push made with GITHUB_TOKEN starts no workflow, hence the explicit dispatch of CI afterwards.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */4 * * *"
+permissions:
+  contents: write
+  actions: write
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          date -u +%FT%TZ > tick.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qam "tick" || { git add tick.txt && git commit -qm "tick"; }
+          git push -q
+          gh workflow run ci.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
