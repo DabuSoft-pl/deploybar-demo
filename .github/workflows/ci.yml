@@ -2,6 +2,8 @@ name: CI
 on:
   push:
   workflow_dispatch:
+  schedule:
+    - cron: "17 */4 * * *"
 permissions: {}
 jobs:
   build:
@@ -14,3 +16,23 @@ jobs:
     steps:
       # Fails about one run in four, so the demo shows red runs too.
       - run: sleep 30; if [ $((RANDOM % 4)) -eq 0 ]; then echo "flaky test failed"; exit 1; fi; echo "tests ok"
+  # Deploybar groups runs by commit, so the next scheduled run needs a new commit to show up as a new run.
+  # A push made with GITHUB_TOKEN starts no workflow, so this does not loop.
+  next:
+    name: prepare next run
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          date -u +%FT%TZ > tick.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tick.txt
+          git commit -qm "tick"
+          git push -q
